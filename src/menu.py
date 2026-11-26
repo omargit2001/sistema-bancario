@@ -32,7 +32,8 @@ def iniciar_menu():
         print("6. Ver historial de operaciones guardado")
         print("7. Solicitar turno")
         print("8. Atender siguiente turno")
-        print("9. Salir")
+        print("9. Mostrar flujo de una operación")
+        print("10. Salir")
         print("================================")
         
         opcion = solicitar_numero_entero("Seleccione una opción: ")
@@ -96,6 +97,9 @@ def iniciar_menu():
             banco.atender_turno()
 
         elif opcion == 9:
+            banco.mostrar_ruta_flujo()
+
+        elif opcion == 10:
             print("Gracias por usar el sistema bancario. ¡Hasta luego!")
             break
         else:

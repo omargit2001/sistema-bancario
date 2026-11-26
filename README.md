@@ -7,8 +7,9 @@ Proyecto educativo de consola para practicar estructuras de datos, operaciones b
 - Registrar y buscar clientes por CI.
 - Depositar y retirar dinero después de verificar la contraseña.
 - Mostrar clientes y saldos de la sesión actual.
-- Solicitar turnos y atenderlos en orden de llegada.
-- Atender turnos con prioridades explícitas y una regla de equidad para evitar esperas indefinidas.
+- Solicitar turnos con prioridades normal, preferente o urgente.
+- Atender turnos por prioridad, respetando FIFO en empates y aplicando envejecimiento.
+- Consultar el flujo de una operación mediante un grafo dirigido.
 - Consultar el historial de acciones guardado en un archivo.
 
 ## Estructuras de datos
@@ -17,12 +18,27 @@ Proyecto educativo de consola para practicar estructuras de datos, operaciones b
 - **Pila (`Pila`)**: mantiene las acciones recientes en orden LIFO (última en entrar, primera en salir). Incluye `push`, `pop`, `peek`, `esta_vacia` y `len`.
 - **Cola (`Cola`)**: administra los turnos en orden FIFO (primero en entrar, primero en salir), usando `collections.deque`.
 - **Heap binario (`HeapTurnos`)**: implementado desde cero sobre una lista, sin `heapq`; organiza los turnos por prioridad (normal, preferente o urgente) y conserva el orden de llegada cuando empatan. Incluye inserción y extracción del máximo con flotación y hundimiento. Para que las prioridades altas no acaparen el servicio, después de tres atenciones prioritarias consecutivas se atiende el turno pendiente de menor prioridad y más antiguo.
+- **Grafo dirigido (`GrafoDirigido`)**: representa el flujo de una operación bancaria y permite obtener la ruta mínima entre sus etapas.
 
 ### Alcance de la versión v2
 
 La familia seleccionada para el flujo nuevo es **heap** (una sola familia, como pide la consigna). El flujo es solicitar un turno con prioridad y atender el siguiente según prioridad y orden de llegada. Además, aplica **envejecimiento dinámico (aging)**: cada 60 segundos de espera, el turno gana un nivel de prioridad efectiva, hasta un máximo de urgente. Así, una solicitud normal que espere dos minutos puede empatar con los turnos urgentes; los empates conservan FIFO. La prioridad efectiva se actualiza al consultar o atender turnos. Para mantener la propiedad del heap, cada actualización reconstruye el orden de la lista; consultar o atender cuesta O(n), mientras que insertar cuesta O(log n). La regla adicional de equidad también atiende un turno de menor prioridad después de tres atenciones prioritarias consecutivas si todavía lo hay. Las prioridades originales son 0 (normal), 1 (preferente) y 2 (urgente); el sistema educativo no verifica por sí mismo la justificación de esas categorías.
 
 No se agregan árbol binario ni BST en esta versión para respetar el requisito de elegir una sola familia. El diccionario existente sigue siendo el índice de clientes por CI.
+
+### Alcance de la versión v3
+
+V3 mantiene intacto el funcionamiento de v2 y agrega una segunda estructura independiente: un grafo dirigido para representar el flujo de una operación bancaria. Esto no reemplaza el heap; ambos se usan en funciones distintas.
+
+## ¿Por qué usamos un grafo en v3?
+
+Se usa un grafo porque una operación bancaria no es una lista ni una jerarquía: tiene etapas con relaciones dirigidas y puede ampliarse con caminos alternativos. El grafo permite verificar que existe una ruta desde `SOLICITUD` hasta `FINALIZACION` y añadir estados futuros sin cambiar el resto del sistema.
+
+La aplicación utiliza la ruta corta por amplitud (BFS) al solicitar turnos y en la opción 9 del menú. Esta búsqueda evita recorrer una única rama fija y permite encontrar el camino mínimo por cantidad de etapas.
+
+## Caso límite
+
+Si se consulta una ruta entre etapas desconectadas o que no existen, el método `ruta_mas_corta` devuelve `None`; el menú informa que no existe una ruta. Las pruebas incluyen este caso para evitar recorridos infinitos o respuestas falsas.
 
 ## Estructura del proyecto
 
@@ -39,6 +55,7 @@ No se agregan árbol binario ni BST en esta versión para respetar el requisito 
 │   ├── pila.py              # Historial LIFO en memoria
 │   ├── cola.py              # Turnos FIFO
 │   ├── heap_turnos.py       # Turnos por prioridad mediante max-heap binario
+│   ├── grafo.py             # Grafo dirigido y ruta mínima BFS
 │   ├── seguridad.py         # Hashes de contraseñas
 │   └── registro.py          # Lectura y escritura JSONL
 └── tests/
@@ -81,13 +98,13 @@ Las pruebas comprueban, entre otras cosas, operaciones bancarias, orden LIFO/FIF
 ### Entrega de la actividad
 
 1. **Dominio:** sistema bancario.
-2. **Repositorio y branch: https://github.com/omargit2001/sistema-bancario/tree/v2. Confirmo que la rama se llama v2.
-3. **Flujo nuevo:** solicitar un turno con prioridad y atenderlo según prioridad, respetando FIFO en empates.
-4. **Familia:** heap.
-5. **La uso porque…** permite obtener el turno de mayor prioridad; el envejecimiento dinámico y la regla antiacaparamiento ayudan a que la espera no relegue indefinidamente a los turnos menos urgentes.
-6. **Caso límite:** si no hay turnos pendientes, `desencolar` y `frente` lanzan `IndexError`; `Banco.atender_turno` informa que no hay turnos y devuelve `None`.
+2. **Repositorio y branch:** rama v3 creada desde v2.
+3. **Grafo agregado:** grafo dirigido que representa las etapas `SOLICITUD -> VALIDACION -> OPERACION -> REGISTRO -> FINALIZACION`.
+4. **Flujo donde se usa:** al solicitar un turno se obtiene y se muestra la ruta mínima del flujo; también existe una opción independiente en el menú.
+5. **La uso porque…** el grafo modela relaciones dirigidas entre etapas y permite ampliar el flujo o encontrar caminos alternativos sin convertirlo en una segunda jerarquía.
+6. **Caso límite:** consultar etapas desconectadas o inexistentes devuelve `None` y no realiza recorridos inválidos.
 
-El proyecto está publicado en GitHub en la rama v2, creada desde v1.
+La versión v2 se conserva sin sobrescribir su implementación de heap y envejecimiento; v3 agrega el grafo sobre esa base.
 
 ## Alcance y seguridad
 

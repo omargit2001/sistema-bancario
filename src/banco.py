@@ -3,6 +3,7 @@ import math
 from pathlib import Path
 
 from .cliente import Cliente
+from .grafo import GrafoDirigido
 from .heap_turnos import HeapTurnos
 from .pila import Pila
 from .registro import RegistroOperaciones
@@ -13,9 +14,32 @@ class Banco:
         self.clientes = {}
         self.historial = Pila()
         self.turnos = HeapTurnos()
+        self.flujo_operacion = GrafoDirigido()
+        self._configurar_flujo_operacion()
         if ruta_historial is None:
             ruta_historial = Path(__file__).resolve().parent.parent / "historial_banco.jsonl"
         self.registro = RegistroOperaciones(ruta_historial)
+
+    def _configurar_flujo_operacion(self):
+        etapas = [
+            ("SOLICITUD", "VALIDACION"),
+            ("VALIDACION", "OPERACION"),
+            ("OPERACION", "REGISTRO"),
+            ("REGISTRO", "FINALIZACION"),
+        ]
+        for origen, destino in etapas:
+            self.flujo_operacion.agregar_arista(origen, destino)
+
+    def obtener_ruta_flujo(self, origen="SOLICITUD", destino="FINALIZACION"):
+        return self.flujo_operacion.ruta_mas_corta(origen, destino)
+
+    def mostrar_ruta_flujo(self):
+        ruta = self.obtener_ruta_flujo()
+        if ruta is None:
+            print("No existe una ruta entre las etapas solicitadas.")
+            return
+        print("\n--- FLUJO DE UNA OPERACIÓN BANCARIA ---")
+        print(" -> ".join(ruta))
 
     def buscar_cliente(self, ci):
         return self.clientes.get(ci)
@@ -157,6 +181,9 @@ class Banco:
             return False
 
         self.turnos.encolar(ci, prioridad)
+        ruta_flujo = self.obtener_ruta_flujo()
+        if ruta_flujo is not None:
+            print(f"Flujo registrado: {' -> '.join(ruta_flujo)}")
         print(f"Turno agregado. Turnos pendientes: {len(self.turnos)}")
         return True
 

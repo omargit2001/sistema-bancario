@@ -5,6 +5,7 @@ from pathlib import Path
 
 from src.banco import Banco
 from src.cola import Cola
+from src.grafo import GrafoDirigido
 from src.pila import Pila
 
 class TestSistemaBancario(unittest.TestCase):
@@ -150,6 +151,21 @@ class TestSistemaBancario(unittest.TestCase):
 
         banco_reiniciado = Banco(self.ruta_historial)
         self.assertEqual(len(banco_reiniciado.registro.leer()), 2)
+
+    def test_flujo_bancario_encuentra_ruta_mas_corta(self):
+        ruta = self.banco.obtener_ruta_flujo()
+        self.assertEqual(
+            ruta,
+            ["SOLICITUD", "VALIDACION", "OPERACION", "REGISTRO", "FINALIZACION"],
+        )
+
+    def test_grafo_devuelve_none_cuando_no_hay_ruta(self):
+        grafo = GrafoDirigido()
+        grafo.agregar_vertice("A")
+        grafo.agregar_vertice("B")
+        grafo.agregar_arista("B", "C")
+
+        self.assertIsNone(grafo.ruta_mas_corta("A", "C"))
 
 if __name__ == '__main__':
     unittest.main()
